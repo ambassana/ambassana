@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WebXR Sunset Cambodian Temple Tour - Khmer Grandpa Guide</title>
+<script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+<script src="https://unpkg.com/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+<script src="https://unpkg.com/aframe-teleport-controls@4.0.7/dist/aframe-teleport-controls.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  #caption { 
+    position: fixed; 
+    bottom: 30px; 
+    width: 100%; 
+    text-align: center; 
+    font-size: 18px; 
+    color: #ffdead; 
+    text-shadow: 2px 2px 4px #000; 
+    pointer-events: none; 
+    user-select: none;
+  }
+  #enter-vr-hint { 
+    position: absolute; 
+    left: 12px; 
+    bottom: 12px; 
+    color: #fff; 
+    font-family: sans-serif; 
+    opacity: 0.9; 
+  }
+</style>
+</head>
+<body>
+<div id="enter-vr-hint">Tip: Open on VR headset for full immersion. On phone/desktop click and drag to look around.</div>
+<div id="caption"></div>
+
+<a-scene background="color: #ffb37a" embedded vr-mode-ui="enterVRButton: true">
+
+  <a-assets>
+    <a-asset-item id="templeModel" src="temple.glb"></a-asset-item>
+    <a-asset-item id="grandpaModel" src="grandpa.glb"></a-asset-item>
+    <audio id="audio1" src="audio1.mp3"></audio>
+    <audio id="audio2" src="audio2.mp3"></audio>
+    <audio id="audio3" src="audio3.mp3"></audio>
+    <audio id="audio4" src="audio4.mp3"></audio>
+  </a-assets>
+
+  <!-- Lighting setup -->
+  <a-entity light="type: ambient; color: #6b4a2e; intensity: 0.6"></a-entity>
+  <a-entity light="type: directional; color: #ffb86b; intensity: 0.9" position="-2 5 -3" rotation="-30 40 0"></a-entity>
+  <a-entity light="type: point; color: #ff8c3a; intensity: 0.6" position="2 2 -1"></a-entity>
+
+  <!-- Sky with warm sunset color -->
+  <a-sky color="#ffb37a"></a-sky>
+
+  <!-- Invisible ground for teleporting -->
+  <a-plane id="ground" rotation="-90 0 0" width="50" height="50" color="#4a3a2a" position="0 0 0" visible="false"></a-plane>
+
+  <!-- The temple model -->
+  <a-entity id="temple" gltf-model="#templeModel" position="0 0 -6" rotation="0 180 0" scale="1 1 1"></a-entity>
+
+  <!-- Khmer Grandpa narrator model -->
+  <a-entity id="grandpa" gltf-model="#grandpaModel" position="2 0 -4" rotation="0 180 0" scale="1.5 1.5 1.5" animation="property: rotation; to: 0 190 0; dur: 4000; dir: alternate; loop: true"></a-entity>
+
+  <!-- Interactive hotspots -->
+  <a-sphere id="spot1" class="clickable" position="0 1.5 -5" radius="0.2" color="#ff8c3a" emissive="#ffb86b" emissiveIntensity="0.8" ></a-sphere>
+  <a-sphere id="spot2" class="clickable" position="-2 1.2 -3" radius="0.2" color="#ff8c3a" emissive="#ffb86b" emissiveIntensity="0.8" ></a-sphere>
+  <a-sphere id="spot3" class="clickable" position="1.5 1.6 -7" radius="0.2" color="#ff8c3a" emissive="#ffb86b" emissiveIntensity="0.8" ></a-sphere>
+
+  <!-- Camera rig with controls and teleport -->
+  <a-entity id="cameraRig" position="0 1.6 2">
+    <a-entity camera look-controls wasd-controls="acceleration: 200">
+      <a-entity cursor="fuse: false; rayOrigin: mouse" raycaster="objects: .clickable"
+        position="0 0 -1" geometry="primitive: ring; radiusInner: 0.015; radiusOuter: 0.025"
+        material="color: #fff; shader: flat"></a-entity>
+    </a-entity>
+    <a-entity teleport-controls="button: trigger; collisionEntities: #ground, #temple; cameraRig: #cameraRig;"></a-entity>
+    <a-entity laser-controls="hand: left"></a-entity>
+    <a-entity laser-controls="hand: right"></a-entity>
+  </a-entity>
+
+</a-scene>
+
+<script>
+  // Narrator lines with audio ids and captions in Khmer + English
+  const narrations = [
+    { audioId: 'audio1', caption: "សួស្ដី កូនៗ… Welcome, children… You’ve come at just the right time — the sunset makes the temple glow like gold." },
+    { audioId: 'audio2', caption: "Look at these carvings… Each one is like a page in a very old book. My eyes aren’t as sharp as before, but I can still see the stories." },
+    { audioId: 'audio3', caption: "Ah… This lion… People say it comes alive when the moon is full. I’ve never seen it, but my sandals have heard many such tales." },
+    { audioId: 'audio4', caption: "If you enjoyed this walk, tell your friends to visit. I’ll be here… unless I’m taking my afternoon nap." }
+  ];
+
+  const captionEl = document.getElementById('caption');
+  const audios = narrations.map(n => document.getElementById(n.audioId));
+
+  // Clear caption text
+  function clearCaption() {
+    captionEl.innerText = '';
+  }
+
+  // Play narration by index
+  function playNarration(index) {
+    if (!audios[index]) return;
+    // Stop all other audios
+    audios.forEach(a => a.pause());
+    audios.forEach(a => { a.currentTime = 0; });
+
+    audios[index].play();
+    captionEl.innerText = narrations[index].caption;
+
+    audios[index].onended = () => {
+      clearCaption();
+    }
+  }
+
+  // Setup click listeners for hotspots
+  document.querySelector('#spot1').addEventListener('click', () => playNarration(0));
+  document.querySelector('#spot2').addEventListener('click', () => playNarration(1));
+  document.querySelector('#spot3').addEventListener('click', () => playNarration(2));
+
+  // Automatically play closing narration after 60 seconds
+  setTimeout(() => playNarration(3), 60000);
+</script>
+
+</body>
+</html>
